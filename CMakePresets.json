@@ -246,9 +246,9 @@
                                                         "ENABLE_FEAT_F4HWN_EXT_FLASH_RW":  true,
                                                         "ENABLE_FEAT_N7SIX_WATERFALL":  true,
                                                         "EDITION_STRING":  "ApeXLabs",
-                                                        "TARGET":  "n7six.ApeXLabs-k1.v7.6.13",
+                                                        "TARGET":  "n7six.ApeXLabs-k1.v7.6.14",
                                                         "AUTHOR_STRING_2":  "N7SIX",
-                                                        "VERSION_STRING_2":  "v7.6.13"
+                                                        "VERSION_STRING_2":  "v7.6.14"
                                                     }
                              }
                          ],

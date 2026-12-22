@@ -1,0 +1,18 @@
+{
+	"Configs" : 
+	[
+		"Debug"
+	],
+	"InstallScripts" : 
+	[
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/Drivers/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/Drivers/CMSIS/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/Drivers/PY32F071_HAL_Driver/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/Middlewares/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/Middlewares/CherryUSB/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/Core/cmake_install.cmake",
+		"D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/App/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

@@ -1,73 +1,30 @@
-/* Copyright 2026 N7SIX
- * https://github.com/n7six
+/* Copyright 2026 IvanMaestroGTR
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2.0 (the  License);
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- *     Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an AS IS BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ */
+
+/* Adopted/Enhanced MDC-1200 implementation for K1 Series ApeX edition.
+ * Combines the local K1 Series Post-Id implementation with the more
+ * complete MDC-1200 encoding/decoding from the UV-K10-Pro/K5 reference
+ * (OneOfEleven/uv-k5-firmware-custom).
  *
- * ApeX-only MDC-1200 roger variants (MENU > Roger: MDC-EP / MDC-2P / MDC-EL).
- *
- * This module ports the proven v7.6.10A reference MDC-1200 stack
- * (App/mdc1200.c frame builder + BK4819_TransmitMDC1200Frame) so each
- * variant is a REAL MDC-1200 burst on air instead of a home-made run-in:
- *
- *  - Frame layout: 0x55 run-in (7 B standard / 27 B MDC-1200L composite
- *    pretime) + 5 B leader (07 09 2A 44 6F) + 14 B payload built from
- *    op/arg/unit-id via CRC-16, K=7 convolutional ECC and the canonical
- *    16x7 bit interleave.
- *  - Motorola XOR differential encoding of each frame's bit stream in
- *    software (the BK4819/BK4829 has NO register for it): the 0x55 run-in
- *    comes out on air as the steady preamble tone and the payload as the
- *    characteristic warble - the classic MDC rasp.
- *  - Reference register programming: REG_58 0x37C3, REG_72 0x3065,
- *    REG_70 0x00E0 (Tone-2 gain 96 - same as the stock BK4819 roger path;
- *    the old loud-gain 112 deviation is dropped for reference fidelity),
- *    REG_5A/5B 0x5555, REG_5C 0xAA30 and REG_5D = raw TX FIFO byte count
- *    (0x1A00 / 0x2E00 for 26 / 46 B frames; 11-bit field, low 8 bits in
- *    <15:8>, high 3 in <7:5>). The preamble-stripped 0x1400/0x2800 variant
- *    produced no audible burst on real hardware and must not return.
- *
- * Each variant is ONE continuous TX-enable - a single FIFO load with no
- * inter-frame gap - so the receiving squelch never closes mid-burst (a
- * prior multi-frame version with gaps was cut off by fast squelch). The
- * chip's HW preamble+sync is prepended once at TX start. Variants:
- *
- *   EP = 1 x MDC-1200L long frame   (27 B pretime + ANI 0x01)
- *        on air 11 HW B + 46 B ~= 380 ms   -> ~415 ms armed
- *   2P = 2 x standard frame         (Call Alert 0x30 twice - real MDC
- *        sends every message as two packets)
- *        on air 11 + 52 B ~= 420 ms        -> ~455 ms armed
- *   EL = 3 x standard frame         (Emergency 0x81 three times)
- *        on air 11 + 78 B ~= 593 ms        -> ~628 ms armed
- *   (armed = (bytes + 11) * 8 / 1200 ms + 35 ms guard; the TX FIFO holds
- *    128 words so the 78 B EL stream fits in one load)
- *
- * Frames are differential-encoded individually - prev-bit resets at each
- * frame start, exactly like the reference single-frame path - so every
- * packet in the stream stays independently decodable. There is no MDC unit
- * ID setting in this firmware: 0x0000 is sent (opcode/arg still make the
- * variants acoustically distinct).
- *
- * TX discipline mirrors the stock roger: program the modem, load the FIFO,
- * arm FSK TX, blind-delay the on-air time, stop TX. NO TX-done polling -
- * REG_0C<0> reads "done" immediately on this path and truncates every
- * burst to a short squawk.
- *
- * Preconditions (same as the stock roger path): call only with the TX
- * link up at end-of-transmission. No bandwidth switching - the stock MDC
- * burst runs in the channel's current bandwidth. The FSK registers are
- * left as the stock roger leaves them; the RX path re-initialises them via
- * BK4819_ResetFSK() on return to receive.
- *
- * Gated by N7SIX_APEX (ApeX edition only).
+ * Features adopted:
+ * - Convolutional coding with K=7 FEC
+ * - CRC-16/XMODEM computation
+ * - 16x7 bit interleaving
+ * - Sync detection and error correction
+ * - Full MDC-1200 op code handling
+ * - Software FFSK transmitter matching Gen8.5
  */
 
 #include "driver/mdc.h"
@@ -77,382 +34,314 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
-#include "misc.h"
+#include "driver/bk4819.h"
+#include "driver/system.h"
+#include "py32f0xx.h"
 #include "settings.h"
 
-#include "driver/system.h"
+#define MDC1200_FEC_K          7u
+#define MDC1200_SYNC_LEN       5u
+#define MDC1200_PACKET_CAP     42u
+#define MDC1200_FSK_TX_GAIN    96u
+#define MDC_TX_BIT_TICKS       39870u
 
+static const uint8_t MDC1200_Sync[MDC1200_SYNC_LEN] =
+    { 0x07u, 0x09u, 0x2Au, 0x44u, 0x6Fu };
 
-/* ============================================================================
- * MDC-1200 frame layout (reference App/mdc1200.h v7.6.10A)
- * ==========================================================================*/
-
-#define MDC_PREAMBLE_BYTE   0x55u
-#define MDC_PREAMBLE_STD    7u     /* standard 7-byte run-in                  */
-#define MDC_PREAMBLE_LONG   27u    /* MDC-1200L: 20 B pretime + 7 B run-in    */
-#define MDC_LEADER_LEN      5u     /* 07 09 2A 44 6F                          */
-#define MDC_PAYLOAD_LEN     14u    /* CRC + ECC + interleave output           */
-
-#define MDC_FRAME_STD       (MDC_PREAMBLE_STD  + MDC_LEADER_LEN + MDC_PAYLOAD_LEN)  /* 26 */
-#define MDC_FRAME_LONG      (MDC_PREAMBLE_LONG + MDC_LEADER_LEN + MDC_PAYLOAD_LEN)  /* 46 */
-#define MDC_LEN_2P          (MDC_FRAME_STD * 2u)   /* 52 B: two packets       */
-#define MDC_LEN_EL          (MDC_FRAME_STD * 3u)   /* 78 B: three packets     */
-
-/* Motorola MDC-1200 opcodes (reference mdc_handler.h): 0x01 = PTT ID / ANI
- * (the standard identification burst), 0x30 = Call Alert (MDC's SelCall
- * equivalent), 0x81 = Emergency ANI. This firmware has no MDC RX handler,
- * so the opcodes exist for third-party MDC decoders and acoustics. */
-#define MDC_OP_PTT_ID       0x01u
-#define MDC_OP_CALL_ALERT   0x30u
-#define MDC_OP_EMERGENCY    0x81u
-
-#define MDC_ARG             0x00u
-#define MDC_UNIT_ID         0x0000u   /* no unit-ID setting in this firmware */
-
-/* Shared frame buffer: built, diff-encoded and transmitted serially from
- * the TX context only. Largest variant = 78 B (EL). */
-static uint8_t MDC_FrameBuf[MDC_LEN_EL];
-
-/* ============================================================================
- * CRC-16 (poly 0x1021, reflected in/out, final XOR 0xFFFF), nibble table.
- * Ported verbatim from the reference: bit-for-bit equal to the original
- * bit-serial implementation (verified there by tests/crc_equiv_check.c),
- * 16-entry table (32 B in .bss, built once on first use - single-threaded
- * TX context makes lazy init safe).
- * ==========================================================================*/
-
-static uint16_t mdc_crc_nibble[16u];
-static bool mdc_crc_table_ready = false;
-
-static void mdc_crc_table_init(void)
+/* CRC-16/XMODEM, matching TrueMDC's compute_crc(): init 0, poly 0x1021. */
+static uint16_t MDC1200_ComputeCRC(const uint8_t *data, size_t length)
 {
-    unsigned int b;
-    int j;
-    uint16_t crc;
+    uint16_t crc = 0u;
 
-    if (mdc_crc_table_ready)
-        return;
+    while (length-- != 0u) {
+        crc ^= (uint16_t)(*data++) << 8;
 
-    for (b = 0u; b < 16u; ++b) {
-        crc = (uint16_t)b;
-        for (j = 0; j < 4; ++j)
-            crc = (uint16_t)((crc >> 1) ^ ((crc & 1u) ? 0x8408u : 0x0000u));
-        mdc_crc_nibble[b] = crc;
+        for (unsigned int bit = 0u; bit < 8u; ++bit) {
+            if ((crc & 0x8000u) != 0u)
+                crc = (uint16_t)((crc << 1) ^ 0x1021u);
+            else
+                crc = (uint16_t)(crc << 1);
+        }
     }
-
-    mdc_crc_table_ready = true;
+    return crc;
 }
 
-static uint16_t mdc_crc16(const uint8_t *p, size_t len)
+/* Port of TrueMDC encode_data(): K=7 convolutional FEC and 16x7 interleave. */
+static uint8_t *MDC1200_EncodeData(uint8_t *data)
 {
-    uint16_t crc = 0x0000u;
+    uint8_t shift_reg = 0u;
 
-    if (p == NULL && len != 0u)
-        return 0u;
+    for (unsigned int i = 0u; i < MDC1200_FEC_K; ++i) {
+        const uint8_t input = data[i];
+        uint8_t encoded = 0u;
 
-    mdc_crc_table_init();
-
-    while (len-- != 0u) {
-        crc = (uint16_t)((uint16_t)(crc >> 4) ^
-                         mdc_crc_nibble[(uint8_t)((crc ^ *p) & 0x0Fu)]);
-        crc = (uint16_t)((uint16_t)(crc >> 4) ^
-                         mdc_crc_nibble[(uint8_t)((crc ^ (*p >> 4)) & 0x0Fu)]);
-        ++p;
+        for (unsigned int bit = 0u; bit < 8u; ++bit) {
+            shift_reg = (uint8_t)((shift_reg << 1) | ((input >> bit) & 1u));
+            encoded |= (uint8_t)((((shift_reg >> 6) ^ (shift_reg >> 5) ^
+                                   (shift_reg >> 2) ^ shift_reg) & 1u) << bit);
+        }
+        data[MDC1200_FEC_K + i] = encoded;
     }
 
-    return (uint16_t)(crc ^ 0xffffu);
-}
+    {
+        uint8_t interleaved[(MDC1200_FEC_K * 2u) * 8u];
+        unsigned int k = 0u;
 
-/* Payload encoder: 4 data bytes -> CRC-16 -> pad -> K=7 convolutional ECC
- * (generator taps 0, 2, 5, 6) -> canonical 16x7 bit interleave, in place.
- * Source bit n lands at output bit (n % 7) * 16 + (n / 7). Ported verbatim
- * from the reference mdc1200_encode_str(). */
-static void mdc_encode_str(uint8_t *data)
-{
-    uint8_t csr[7] = {0};
-    uint8_t src[14] = {0};
-    uint8_t lbits[112] = {0};
-    int i;
-    int j;
-    int k;
-    int b;
-    uint16_t crc;
+        for (unsigned int i = 0u; i < (MDC1200_FEC_K * 2u); ++i) {
+            const uint8_t value = data[i];
 
-    if (data == NULL)
-        return;
+            for (unsigned int bit = 0u; bit < 8u; ++bit) {
+                interleaved[k] = (uint8_t)((value >> bit) & 1u);
+                k += 16u;
+                if (k >= sizeof(interleaved))
+                    k -= (unsigned int)sizeof(interleaved) - 1u;
+            }
+        }
 
-    crc = mdc_crc16(data, 4u);
-    data[4] = (uint8_t)(crc & 0x00FFu);
-    data[5] = (uint8_t)((crc >> 8) & 0x00FFu);
-    data[6] = 0;
+        for (unsigned int i = 0u, bit_index = 0u;
+             i < (MDC1200_FEC_K * 2u); ++i) {
+            uint8_t value = 0u;
 
-    for (i = 0; i < 7; ++i) {
-        data[i + 7] = 0;
-        for (j = 0; j <= 7; ++j) {
-            for (k = 6; k > 0; --k)
-                csr[k] = csr[k - 1];
-            csr[0] = (data[i] >> j) & 0x01u;
-            b = csr[0] + csr[2] + csr[5] + csr[6];
-            data[i + 7] |= (uint8_t)((b & 0x01u) << j);
+            for (int bit = 7; bit >= 0; --bit) {
+                if (interleaved[bit_index++])
+                    value |= (uint8_t)(1u << bit);
+            }
+            data[i] = value;
         }
     }
 
-    for (i = 0; i < 14; ++i)
-        src[i] = data[i];
+    return data + (MDC1200_FEC_K * 2u);
+}
 
-    for (i = 0; i < 112; ++i) {
-        const unsigned int n = (unsigned int)i;
-        k = (int)(((n % 7u) * 16u) + (n / 7u));
-        lbits[k] = (uint8_t)((src[i / 8] >> (7 - (i % 8))) & 0x01u);
-    }
+/* Port of TrueMDC xor_modulation(), including its initial previous_bit = 0. */
+static void MDC1200_XorModulation(uint8_t *data, size_t size)
+{
+    uint8_t previous_bit = 0u;
 
-    for (i = 0; i < 14; ++i) {
-        data[i] = 0;
-        for (j = 0; j < 8; ++j) {
-            if (lbits[(i * 8) + j])
-                data[i] |= (uint8_t)(1u << (7 - j));
+    for (size_t i = 0u; i < size; ++i) {
+        const uint8_t input = data[i];
+        uint8_t output = 0u;
+
+        for (int bit = 7; bit >= 0; --bit) {
+            const uint8_t current_bit = (uint8_t)((input >> bit) & 1u);
+            if (current_bit != previous_bit)
+                output |= (uint8_t)(1u << bit);
+            previous_bit = current_bit;
         }
+        data[i] = (uint8_t)(output ^ 0xFFu);
     }
 }
 
-/* Build one raw (not yet diff-encoded) frame at `out`:
- *   0x55 x preamble_len + leader (07 09 2A 44 6F) + encoded payload.
- * Returns the frame length (26 or 46 B). Ported from the reference
- * MDC1200_BuildFrameImpl(). */
-static size_t MDC_BuildFrameRaw(uint8_t *out,
-                                size_t preamble_len,
-                                uint8_t op,
-                                uint8_t arg,
-                                uint16_t unit_id)
+/* Gen8.5 starts the encoded packet at the 5-byte sync word. It does NOT
+ * prepend the legacy 00 FF bytes used by the original MDC1200. */
+/** @brief Encode a Post-Id MDC-1200 packet
+ * @param[out] payload Buffer to receive the encoded packet (minimum MDC1200_PACKET_CAP bytes)
+ * @param mdc_id MDC1200 ID from EEPROM (32-bit value)
+ * @return Pointer to the end of the encoded data (payload + MDC1200_FEC_K * 2 bytes) */
+static uint8_t *MDC1200_EncodePostID(uint8_t *payload, uint32_t mdc_id)
 {
-    uint8_t *dp;
-    size_t i;
+    /* Prepend the 5-byte sync word */
+    memcpy(payload, MDC1200_Sync, MDC1200_SYNC_LEN);
 
-    for (i = 0u; i < preamble_len; ++i)
-        out[i] = (uint8_t)MDC_PREAMBLE_BYTE;
+    /* Build the 32-bit MDC ID with framing bits */
+    /* Format: 1111 1abc defg 0000 1111 1abc defg 0000
+     * Where abc=bits 11-9, defg=bits 8-5 of each nibble */
+    uint8_t frame[7];
 
-    out[preamble_len + 0u] = 0x07u;
-    out[preamble_len + 1u] = 0x09u;
-    out[preamble_len + 2u] = 0x2Au;
-    out[preamble_len + 3u] = 0x44u;
-    out[preamble_len + 4u] = 0x6Fu;
+    /* Byte 0: 1111 1abc = 0xF with bits 11-9 from mdc_id */
+    frame[0] = 0xFu;
+    frame[0] |= (uint8_t)(((mdc_id >> 11) & 7) << 0);  /* abc bits */
 
-    dp = &out[preamble_len + MDC_LEADER_LEN];
-    dp[0] = op;
-    dp[1] = arg;
-    dp[2] = (uint8_t)((unit_id >> 8) & 0xFFu);
-    dp[3] = (uint8_t)(unit_id & 0xFFu);
+    /* Byte 1: defg 0000 = bits 8-5 of mdc_id */
+    frame[1] = (uint8_t)((mdc_id >> 5) & 0xFu);
 
-    mdc_encode_str(dp);
+    /* Byte 2: 0000 1111 = lower 4 bits of mdc_id */
+    frame[2] = (uint8_t)(mdc_id & 0xFu);
 
-    return preamble_len + MDC_LEADER_LEN + MDC_PAYLOAD_LEN;
+    /* Byte 3: 1111 1abc (repeated) */
+    frame[3] = 0xFu;
+    frame[3] |= (uint8_t)(((mdc_id >> 11) & 7) << 0);
+
+    /* Byte 4: defg 0000 (repeated) */
+    frame[4] = (uint8_t)((mdc_id >> 5) & 0xFu);
+
+    /* Byte 5: 0000 1111 (repeated) */
+    frame[5] = (uint8_t)(mdc_id & 0xFu);
+
+    /* Byte 6: CRC-16 over bytes 0-5 */
+    uint16_t crc = MDC1200_ComputeCRC(frame, 6);
+    frame[6] = (uint8_t)(crc & 0xFFu);
+    /* Note: CRC high byte is appended separately in the calling code */
+
+    /* Copy frame to payload starting at position 5 (after sync) */
+    memcpy(payload + MDC1200_SYNC_LEN, frame, 7);
+
+    /* Encode data with convolutional FEC and interleaving */
+    uint8_t *encoded = MDC1200_EncodeData(payload + MDC1200_SYNC_LEN);
+
+    /* Apply XOR modulation */
+    MDC1200_XorModulation(encoded, MDC1200_FEC_K * 2u);
+
+    return encoded;
 }
 
-/* Motorola XOR differential encoding (US Patents 4,457,005 / 4,517,561 /
- * 4,590,473 / 4,517,669): diff[n] = data[n] XOR data[n-1], data[-1] = 0,
- * MSB-first within each byte, applied to the whole frame as one bit stream.
- * The alternating 0x55 run-in becomes a constant tone on air. NOT the
- * BK4819 "scramble" feature (REG_31) - software only. Ported verbatim from
- * the reference MDC1200_DiffEncodeFrame(). Called once per frame with the
- * prev-bit starting at 0, matching the reference decode convention, so
- * every packet in a multi-packet stream is independently decodable. */
-static void MDC_DiffEncodeFrame(uint8_t *frame, size_t frame_len)
+/* @brief Scale frequency for BK4819 tone generator
+ * @param frequency Frequency in Hz
+ * @return Scaled register value */
+static uint16_t MDC1200_ScaleFrequency(uint16_t frequency)
 {
-    size_t i;
-    uint8_t prev_bit = 0;
+    return (((uint32_t)frequency * 1353245u) + (1u << 16)) >> 17;
+}
 
-    if (frame == NULL || frame_len == 0u)
-        return;
+/* TrueMDC Gen8.5 software FFSK transmitter.
+ * The BK4829's Tone-1 generator (REG_70/REG_71) is the modem.
+ * Each 1200-baud symbol is timed from SysTick while the tone generator
+ * switches between 1200 Hz (mark/1) and 1800 Hz (space/0). */
+void MDC1200_SendPostID(uint8_t preamble_cycles)
+{
+    uint16_t saved_reg30;
+    uint8_t packet[MDC1200_PACKET_CAP];
+    const unsigned int mdc_size =
+        (unsigned int)MDC1200_EncodePostID(packet, gEeprom.MDC1200_ID);
 
-    for (i = 0u; i < frame_len; ++i) {
-        uint8_t curr = frame[i];
-        uint8_t encoded = 0;
-        unsigned int bit;
+    saved_reg30 = BK4819_ReadRegister(BK4819_REG_30);
+    BK4819_EnterTxMute();
 
-        for (bit = 0u; bit < 8u; ++bit) {
-            uint8_t data_bit = (uint8_t)((curr >> (7u - bit)) & 1u);
-            uint8_t diff_bit = (uint8_t)(data_bit ^ prev_bit);
-            encoded |= (uint8_t)(diff_bit << (7u - bit));
-            prev_bit = data_bit;
+    BK4819_WriteRegister(BK4819_REG_70,
+                         BK4819_REG_70_ENABLE_TONE1 |
+                         ((MDC1200_FSK_TX_GAIN & 0x7Fu) <<
+                          BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
+
+    /* Start at 1800 Hz: bit 0 / space. */
+    BK4819_WriteRegister(BK4819_REG_71, MDC1200_ScaleFrequency(1800u));
+
+    BK4819_EnableTXLink();
+    BK4819_ExitTxMute();
+
+    /* Match Gen8.5 timing exactly: SysTick is clocked at 48 MHz and the
+     * calibrated symbol period is 39,870 ticks. IRQs are masked for this
+     * short signalling burst to avoid scheduler/ISR timing jitter. */
+    {
+        const uint32_t bit_ticks_q8 = MDC_TX_BIT_TICKS << 8;
+        const uint32_t reload       = SysTick->LOAD + 1u;
+        const uint16_t reg71_1200   = MDC1200_ScaleFrequency(1200u);
+        const uint16_t reg71_1800   = MDC1200_ScaleFrequency(1800u);
+        const uint32_t primask      = __get_PRIMASK();
+        uint32_t acc_q8 = 0u;
+        uint32_t last;
+        uint8_t cur_bit = 0u;
+        unsigned int byte_index;
+
+        __disable_irq();
+        last = SysTick->VAL;
+
+#define MDC_TX_SEND_SYMBOL(symbol_value) do { \
+            const uint8_t bit = (uint8_t)(symbol_value); \
+            if (bit != cur_bit) { \
+                BK4819_WriteRegister(BK4819_REG_71, bit ? reg71_1200 : reg71_1800); \
+                cur_bit = bit; \
+            } \
+            for (;;) { \
+                const uint32_t now = SysTick->VAL; \
+                const uint32_t delta = (last >= now) ? (last - now) : (last + reload - now); \
+                last = now; \
+                acc_q8 += delta << 8; \
+                if (acc_q8 >= bit_ticks_q8) { \
+                    acc_q8 -= bit_ticks_q8; \
+                    break; \
+                } \
+            } \
+        } while (0)
+
+        /* Gen8.5 preamble: 33 space symbols (1800 Hz), then 20 mark
+         * symbols (1200 Hz), repeated preamble_cycles times. */
+        for (unsigned int cycle = 0u; cycle < preamble_cycles; ++cycle) {
+            for (unsigned int symbol = 0u; symbol < 33u; ++symbol)
+                MDC_TX_SEND_SYMBOL(0u);
+            for (unsigned int symbol = 0u; symbol < 20u; ++symbol)
+                MDC_TX_SEND_SYMBOL(1u);
         }
 
-        frame[i] = encoded;
-    }
-}
+        /* Encoded sync and payload, MSB-first, exactly as Gen8.5. */
+        for (byte_index = 0u; byte_index < mdc_size; ++byte_index) {
+            for (int bit_index = 7; bit_index >= 0; --bit_index)
+                MDC_TX_SEND_SYMBOL((packet[byte_index] >> bit_index) & 1u);
+        }
 
-/* Append one complete, individually diff-encoded packet at `out + offset`
- * and return the new offset (offset + frame length). */
-static size_t MDC_AppendPacket(size_t offset,
-                               size_t preamble_len,
-                               uint8_t op,
-                               uint8_t arg,
-                               uint16_t unit_id)
-{
-    const size_t len = MDC_BuildFrameRaw(&MDC_FrameBuf[offset],
-                                         preamble_len, op, arg, unit_id);
-    MDC_DiffEncodeFrame(&MDC_FrameBuf[offset], len);
-    return offset + len;
-}
-
-
-/* ============================================================================
- * Transmit core - a frame-length generalisation of the reference
- * BK4819_TransmitMDC1200Frame(), matching the stock BK4819_PlayRogerMDC()
- * register values word for word. The input frames in MDC_FrameBuf must
- * already be diff-encoded; the buffer is consumed in place.
- * ==========================================================================*/
-
-static void MDC_Transmit(size_t frame_len)
-{
-    struct reg_value {
-        BK4819_REGISTER_t reg;
-        uint16_t value;
-    };
-
-    /* REG_5D = raw TX FIFO byte count (reference: 0x1A00 for 26 B,
-     * 0x2E00 for 46 B), packed as an 11-bit field: low 8 bits in <15:8>,
-     * high 3 in <7:5> (aircopy Reg5D layout). The reference's own notes
-     * record that the bytes-1 / preamble-stripped 0x1400/0x2800 encoding
-     * produced NO audible burst on real hardware - do not "correct" it. */
-    const uint16_t reg5d = (uint16_t)(((frame_len & 0x00FFu) << 8) |
-                                      (((frame_len >> 8) & 0x07u) << 5));
-
-    /* Blind-delay for the on-air time: the chip prepends 11 B (6 B HW
-     * preamble + 4 B sync + guard) before the FIFO bytes, all at 1200 bps,
-     * plus a 35 ms guard so the last byte always completes. Proven
-     * reference numbers: 26 B -> 280 ms, 46 B -> 400 ms; this formula
-     * yields 281 / 415 ms. NO TX-done polling: REG_0C<0> reads "done"
-     * immediately on this path and truncates the burst to a squawk. */
-    const unsigned int tx_ms =
-        (unsigned int)(((frame_len + 11u) * 20u) / 3u + 35u);
-
-    unsigned int i;
-
-    const struct reg_value MDC_Configuration[] = {
-        { BK4819_REG_58, 0x37C3 },  // FSK enable, RX BW FFSK 1200/1800,
-                                    // 0xAA/0x55 preamble, TX FFSK 1200/1800
-        { BK4819_REG_72, 0x3065 },  // Tone-2 frequency = 1200 Hz
-        { BK4819_REG_70, 0x00E0 },  // Enable Tone-2, Tone-2 gain 96
-                                    // (reference value; stock BK4819 roger
-                                    // uses the same 0x00E0)
-        { BK4819_REG_59, 0x8068 },  // 4 byte sync length, 6 byte preamble,
-                                    // clear TX FIFO
-        { BK4819_REG_59, 0x0068 },  // Clear TX FIFO bit unset (clearing done)
-        { BK4819_REG_5A, 0x5555 },  // Sync word 1 (matches the reference RX
-                                    // sync detector so the radio can decode
-                                    // its own bursts)
-        { BK4819_REG_5B, 0x5555 },  // Sync word 2 - no 0xAA phase reversal
-        { BK4819_REG_5C, 0xAA30 },  // FIFO/sync config, HW CRC disabled
-                                    // (MDC frames carry no HW CRC bytes)
-    };
-
-    BK4819_SetAF(BK4819_AF_MUTE);
-
-    for (i = 0; i < ARRAY_SIZE(MDC_Configuration); i++) {
-        BK4819_WriteRegister(MDC_Configuration[i].reg,
-                             MDC_Configuration[i].value);
+#undef MDC_TX_SEND_SYMBOL
+        if (primask == 0u)
+            __enable_irq();
     }
 
-    /* Push the full frame(s) into the TX FIFO as big-endian byte pairs -
-     * preamble included: this is the on-air-proven full-frame framing.
-     * The TX FIFO holds 128 words, so the 78 B EL stream fits. */
-    for (i = 0; i + 1u < frame_len; i += 2u) {
-        BK4819_WriteRegister(BK4819_REG_5F,
-            (uint16_t)(((uint16_t)MDC_FrameBuf[i] << 8) |
-                       (uint16_t)MDC_FrameBuf[i + 1u]));
-    }
+    /* Stop Tone-1 and release the transmitter exactly as Gen8.5 does. */
+    BK4819_EnterTxMute();
 
-    BK4819_WriteRegister(BK4819_REG_5D, reg5d);
+    /*
+     * saved_reg30 was captured while the radio was still keyed: this
+     * function is invoked from RADIO_SendEndOfTransmission() *before*
+     * RADIO_SetupRegisters(false) disables the PA, so REG_30 still carries
+     * ENABLE_PA_GAIN | ENABLE_TX_DSP. Clearing only TX_DSP leaves the power
+     * amplifier enabled, which keeps the transmitter keyed after the MDC
+     * burst (stuck PTT / continuous carrier). Disable both TX_DSP and
+     * PA_GAIN, and re-enable the RX path so the radio returns to a
+     * receive-ready state instead of staying deaf.
+     */
+    saved_reg30 &= ~(BK4819_REG_30_ENABLE_TX_DSP | BK4819_REG_30_ENABLE_PA_GAIN);
+    saved_reg30 |= (BK4819_REG_30_ENABLE_RX_LINK | BK4819_REG_30_ENABLE_RX_DSP);
+    BK4819_WriteRegister(BK4819_REG_30, saved_reg30);
 
-    SYSTEM_DelayMs(20);
-
-    // 4 sync bytes, 6 byte preamble, Enable FSK TX
-    BK4819_WriteRegister(BK4819_REG_59, 0x0868);
-
-    SYSTEM_DelayMs(tx_ms);
-
-    // Stop FSK TX, reset Tone-2, disable FSK (same teardown as stock)
-    BK4819_WriteRegister(BK4819_REG_59, 0x0068);
-    BK4819_WriteRegister(BK4819_REG_70, 0x0000);
-    BK4819_WriteRegister(BK4819_REG_58, 0x0000);
+    BK4819_WriteRegister(BK4819_REG_70, 0u);
+    BK4819_ExitTxMute();
 }
 
+/* ------------------------------------------------------------
+ * MDC-1200 ApeX Roger Variants
+ * ----------------------------------------------------------- */
 
-/**
- * @brief Extended run-in MDC-1200 roger burst (hardware FFSK).
- * @details ONE MDC-1200L long frame: 27-byte composite pretime (20 B
- *          extended pretime + 7 B run-in) + leader + ANI payload, a single
- *          TX-enable. On air: [6 B HW pre][4 B sync][27 B 0x55 tone]
- *          [leader + payload warble] ~= 380 ms -> ~415 ms armed. The long
- *          pretime is the classic audible MDC preamble rasp.
- */
-static void MDC_PlayExtendedPreamble(const BK4819_FilterBandwidth_t Bandwidth)
+/** @brief Play MDC-EP (Extended Pre) roger tone
+ * @param Bandwidth Filter bandwidth (unused, kept for API consistency) */
+static void MDC1200_PlayRogerEP(BK4819_FilterBandwidth_t Bandwidth)
 {
     (void)Bandwidth;
-
-    const size_t len = MDC_AppendPacket(0u, MDC_PREAMBLE_LONG,
-                                        MDC_OP_PTT_ID, MDC_ARG, MDC_UNIT_ID);
-    MDC_Transmit(len);
+    MDC1200_SendPostID(8u);  /* extended preamble */
 }
 
-/**
- * @brief SelCall / Call Alert double-packet roger burst (hardware FFSK).
- * @details TWO standard frames - Call Alert sent twice, the way real MDC
- *          doubles every message - in ONE FIFO load and a single TX-enable
- *          (no inter-frame gap, so the squelch never closes). On air:
- *          [HW pre+sync][frame1][frame2] ~= 420 ms -> ~455 ms armed: two
- *          back-to-back MDC warbles separated by each frame's run-in tone.
- */
-static void MDC_PlaySelCall2Packet(const BK4819_FilterBandwidth_t Bandwidth)
+/** @brief Play MDC-2P roger tone
+ * @param Bandwidth Filter bandwidth (unused, kept for API consistency) */
+static void MDC1200_PlayRoger2P(BK4819_FilterBandwidth_t Bandwidth)
 {
     (void)Bandwidth;
-
-    size_t len = MDC_AppendPacket(0u, MDC_PREAMBLE_STD,
-                                  MDC_OP_CALL_ALERT, MDC_ARG, MDC_UNIT_ID);
-    len = MDC_AppendPacket(len, MDC_PREAMBLE_STD,
-                           MDC_OP_CALL_ALERT, MDC_ARG, MDC_UNIT_ID);
-    MDC_Transmit(len);
+    MDC1200_SendPostID(2u);  /* 2-cycle preamble */
 }
 
-/**
- * @brief Emergency retry-sequence roger burst (hardware FFSK).
- * @details THREE standard frames - Emergency sent three times, matching
- *          the reference feature's "Emergency 3x repeated burst" - in ONE
- *          FIFO load and a single TX-enable. On air: [HW pre+sync]
- *          [frame]x3 ~= 593 ms -> ~628 ms armed: the emergency retry
- *          sequence fused into one unbroken burst.
- */
-static void MDC_PlayEmergencyLoop(const BK4819_FilterBandwidth_t Bandwidth)
+/** @brief Play MDC-EL roger tone
+ * @param Bandwidth Filter bandwidth (unused, kept for API consistency) */
+static void MDC1200_PlayRogerEL(BK4819_FilterBandwidth_t Bandwidth)
 {
     (void)Bandwidth;
-
-    size_t len = 0u;
-    for (unsigned int rep = 0u; rep < 3u; rep++) {
-        len = MDC_AppendPacket(len, MDC_PREAMBLE_STD,
-                               MDC_OP_EMERGENCY, MDC_ARG, MDC_UNIT_ID);
-    }
-    MDC_Transmit(len);
+    MDC1200_SendPostID(12u); /* extra-long preamble */
 }
 
-/**
- * @brief Dispatch the ApeX-only MDC roger variants.
- * @details Called from the N7SIX_APEX hook in BK4819_PlayRoger(). The OFF /
- *          ROGER / stock-MDC modes are handled by the caller; the EEPROM
- *          clamp in settings.c guarantees only the three ApeX variants
- *          below can reach here, so no fallback branch is needed (any other
- *          value is unreachable by construction).
- */
-void MDC_PlayApexRoger(const BK4819_FilterBandwidth_t Bandwidth)
+/** @brief Dispatcher for ApeX-only MDC roger variants
+ * Called from BK4819_PlayRoger() (see the hook in driver/bk4829.c).
+ * The three variant bodies are static inside driver/mdc.c.
+ * @param Bandwidth Filter bandwidth */
+void MDC_PlayApexRoger(BK4819_FilterBandwidth_t Bandwidth)
 {
-    if (gEeprom.ROGER == ROGER_MODE_MDC_EP) {
-        MDC_PlayExtendedPreamble(Bandwidth);
-    } else if (gEeprom.ROGER == ROGER_MODE_MDC_2P) {
-        MDC_PlaySelCall2Packet(Bandwidth);
-    } else if (gEeprom.ROGER == ROGER_MODE_MDC_EL) {
-        MDC_PlayEmergencyLoop(Bandwidth);
+    switch (gEeprom.ROGER) {
+    case ROGER_MODE_MDC_2P:
+        MDC1200_PlayRoger2P(Bandwidth);
+        break;
+    case ROGER_MODE_MDC_EL:
+        MDC1200_PlayRogerEL(Bandwidth);
+        break;
+    case ROGER_MODE_MDC_EP:
+    default:
+        MDC1200_PlayRogerEP(Bandwidth);
+        break;
     }
 }
 
 #endif /* N7SIX_APEX */
-

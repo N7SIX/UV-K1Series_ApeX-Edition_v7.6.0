@@ -109,6 +109,10 @@ const t_menu_item MenuList[] =
     {"Voice",       MENU_VOICE         },
 #endif
     {"Roger",       MENU_ROGER         },
+#ifdef N7SIX_APEX
+    {"MDC ID",      MENU_MDC_ID        },
+    {"MDC Pre",     MENU_MDC_PRE       },
+#endif
     {"STE",         MENU_STE           },
     {"RP STE",      MENU_RP_STE        },
     {"1 Call",      MENU_1_CALL        },
@@ -321,6 +325,20 @@ const char* const gSubMenu_ROGER[] =
     "MDC"
 #endif
 };
+
+#ifdef N7SIX_APEX
+const char* const gSubMenu_MDC_PRE[] =
+{
+    "+1",
+    "+2",
+    "+3",
+    "+4",
+    "+5",
+    "+6",
+    "+7",
+    "+8"
+};
+#endif
 
 const char* const gSubMenu_RESET[] =
 {
@@ -1469,6 +1487,12 @@ void UI_DisplayMenu(void)
         case MENU_ROGER:
             choiceTable = gSubMenu_ROGER;
             goto copy_menu_choice;
+
+        #ifdef N7SIX_APEX
+        case MENU_MDC_PRE:
+            choiceTable = gSubMenu_MDC_PRE;
+            goto copy_menu_choice;
+        #endif
 
         case MENU_VOL: {
             // SysInf is paginated. Pages appear in this order, only when their

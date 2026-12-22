@@ -49,7 +49,7 @@ extern "C" {
  * (waterfall render/Tick). No ISR, DMA, or nested context reads or
  * writes this buffer. If adding DMA SPI or USB ISR access, you MUST
  * add synchronization. */
-#define WATERFALL_ROW_10MS      32      /* default: 32 × 10ms = 320ms */
+#define WATERFALL_ROW_10MS      32      /* default: 32 Ã— 10ms = 320ms */
 #define WATERFALL_ROW_10MS_DEFAULT  32
 
 /* ------------------------------------------------------------------ */

@@ -1,0 +1,108 @@
+[1/91] Validating minimal printf formats
+Minimal printf formats: OK
+[2/91] Building ASM object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Core/startup_py32f071xx.s.obj
+[3/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_pwr.c.obj
+[4/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Core/Src/system_py32f071.c.obj
+[5/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_dma.c.obj
+[6/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_gpio.c.obj
+[7/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Core/Src/main.c.obj
+[8/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_rcc.c.obj
+[9/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Core/Src/py32f071_it.c.obj
+[10/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_utils.c.obj
+[11/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_adc.c.obj
+[12/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_comp.c.obj
+[13/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_crc.c.obj
+[14/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_dac.c.obj
+[15/91] Building ASM object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/compact_div.S.obj
+[16/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_exti.c.obj
+[17/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_i2c.c.obj
+[18/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_spi.c.obj
+[19/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_rtc.c.obj
+[20/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/gpio.c.obj
+[21/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_lptim.c.obj
+[22/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_usart.c.obj
+[23/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_tim.c.obj
+[24/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/system.c.obj
+[25/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/i2c.c.obj
+[26/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/keyboard.c.obj
+[27/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/systick.c.obj
+[28/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/backlight.c.obj
+[29/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/st7565.c.obj
+[30/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/py25q16.c.obj
+[31/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/common.c.obj
+[32/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/bk4829.c.obj
+In file included from /src/App/driver/bk4829.c:31:
+/src/App/./driver/mdc.h:134:17: warning: 'MDC1200_ComputeCRC' declared 'static' but never defined [-Wunused-function]
+  134 | static uint16_t MDC1200_ComputeCRC(const uint8_t *data, size_t length);
+      |                 ^~~~~~~~~~~~~~~~~~
+/src/App/./driver/mdc.h:137:17: warning: 'MDC1200_EncodeData' declared 'static' but never defined [-Wunused-function]
+  137 | static uint8_t *MDC1200_EncodeData(uint8_t *data);
+      |                 ^~~~~~~~~~~~~~~~~~
+/src/App/./driver/mdc.h:140:13: warning: 'MDC1200_XorModulation' declared 'static' but never defined [-Wunused-function]
+  140 | static void MDC1200_XorModulation(uint8_t *data, size_t size);
+      |             ^~~~~~~~~~~~~~~~~~~~~
+/src/App/./driver/mdc.h:148:17: warning: 'MDC1200_EncodePostID' declared 'static' but never defined [-Wunused-function]
+  148 | static uint8_t *MDC1200_EncodePostID(uint8_t *payload, uint32_t mdc_id);
+      |                 ^~~~~~~~~~~~~~~~~~~~
+/src/App/./driver/mdc.h:153:17: warning: 'MDC1200_ScaleFrequency' declared 'static' but never defined [-Wunused-function]
+  153 | static uint16_t MDC1200_ScaleFrequency(uint16_t frequency);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~
+[33/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/bitmaps.c.obj
+[34/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/action.c.obj
+[35/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/dtmf.c.obj
+[36/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/audio.c.obj
+[37/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/chFrScanner.c.obj
+[38/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/generic.c.obj
+[39/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/scanner.c.obj
+[40/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/dcs.c.obj
+[41/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/font.c.obj
+[42/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/frequencies.c.obj
+[43/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/main.c.obj
+[44/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/app.c.obj
+[45/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/board.c.obj
+[46/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/helper/battery.c.obj
+[47/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/menu.c.obj
+[48/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/functions.c.obj
+[49/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/scheduler.c.obj
+[50/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/misc.c.obj
+[51/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/helper/boot.c.obj
+[52/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/battery.c.obj
+[53/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/inputbox.c.obj
+[54/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/version.c.obj
+[55/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/radio.c.obj
+[56/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/scanner.c.obj
+[57/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/helper.c.obj
+[58/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/settings.c.obj
+[59/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/crc.c.obj
+[60/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/external/printf/printf.c.obj
+[61/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/status.c.obj
+[62/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/ui.c.obj
+[63/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/menu.c.obj
+[64/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/welcome.c.obj
+[65/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/eeprom_compat.c.obj
+[66/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/mdc.c.obj
+FAILED: CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/mdc.c.obj 
+/opt/toolchain/bin/arm-none-eabi-gcc -DALERT_TOT=10 -DAUTHOR_STRING=\"EGZUMER+N7SIX\" -DAUTHOR_STRING_1=\"EGZUMER\" -DAUTHOR_STRING_2=\"N7SIX\" -DBUILD_COMMIT=\"40a554a\" -DDISPLAY_VERSION_STRING_2=\"v7.6.14\" -DEDITION_STRING=\"ApeXLabs\" -DENABLE_AIRCOPY -DENABLE_AUDIO_BAR -DENABLE_BIG_FREQ -DENABLE_COPY_CHAN_TO_VFO -DENABLE_CUSTOM_MENU_LAYOUT -DENABLE_FASTER_CHANNEL_SCAN -DENABLE_FEAT_F4HWN -DENABLE_FEAT_F4HWN_ACTION_PICKER -DENABLE_FEAT_F4HWN_AUDIO -DENABLE_FEAT_F4HWN_AUDIO_SCOPE -DENABLE_FEAT_F4HWN_CA -DENABLE_FEAT_F4HWN_CTR -DENABLE_FEAT_F4HWN_EXT_FLASH_RW -DENABLE_FEAT_F4HWN_FULL_WATCH -DENABLE_FEAT_F4HWN_GMRS_FRS_MURS -DENABLE_FEAT_F4HWN_INV -DENABLE_FEAT_F4HWN_K5VIEWER -DENABLE_FEAT_F4HWN_LOGO -DENABLE_FEAT_F4HWN_LOGO_SAV -DENABLE_FEAT_F4HWN_MEM -DENABLE_FEAT_F4HWN_MENU_CAT -DENABLE_FEAT_F4HWN_MULTIBOOT -DENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG -DENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY -DENABLE_FEAT_F4HWN_NARROWER -DENABLE_FEAT_F4HWN_OVERLAY_APPS -DENABLE_FEAT_F4HWN_OVERLAY_BEAM -DENABLE_FEAT_F4HWN_OVERLAY_INFO -DENABLE_FEAT_F4HWN_PMR -DENABLE_FEAT_F4HWN_QRCODE -DENABLE_FEAT_F4HWN_RESCUE_OPS -DENABLE_FEAT_F4HWN_RESET_VFO -DENABLE_FEAT_F4HWN_RESUME_STATE -DENABLE_FEAT_F4HWN_RXTX_LOG -DENABLE_FEAT_F4HWN_RXTX_LOG_K5VIEWER -DENABLE_FEAT_F4HWN_RX_TX_TIMER -DENABLE_FEAT_F4HWN_SCAN_FASTER -DENABLE_FEAT_F4HWN_SCAN_PROGRESS -DENABLE_FEAT_F4HWN_SCAN_RSSI -DENABLE_FEAT_F4HWN_SCAN_SUBAUDIBLE -DENABLE_FEAT_F4HWN_SLEEP -DENABLE_FEAT_F4HWN_SPECTRUM -DENABLE_FEAT_F4HWN_VOL -DENABLE_FEAT_N7SIX_WATERFALL -DENABLE_FLASHLIGHT -DENABLE_FMRADIO -DENABLE_KEEP_MEM_NAME -DENABLE_RSSI_BAR -DENABLE_SCAN_RANGES -DENABLE_SMALL_BOLD -DENABLE_SPECTRUM -DENABLE_SQUELCH_MORE_SENSITIVE -DENABLE_SWD -DENABLE_TX1750 -DENABLE_UART -DENABLE_USB -DENABLE_VOX -DENABLE_WIDE_RX -DN7SIX_APEX -DPRINTF_INCLUDE_CONFIG_H -DPY32F071x8 -DSQL_TONE=550 -DUSE_FULL_LL_DRIVER -DVERSION_STRING=\"v7.6.14\" -DVERSION_STRING_1=\"v0.22\" -DVERSION_STRING_2=\"v7.6.14\" -I/src/Core/Inc -I/src/Drivers/PY32F071_HAL_Driver/Inc -I/src/Drivers/CMSIS/Include -I/src/Drivers/CMSIS/Device/PY32F071/Include -I/src/App/. -I/src/App/usb -I/src/Middlewares/CherryUSB/core -I/src/Middlewares/CherryUSB/port -I/src/Middlewares/CherryUSB/common -I/src/Middlewares/CherryUSB/class/cdc -mcpu=cortex-m0plus  -Wall -fdata-sections -ffunction-sections -mcpu=cortex-m0plus  -Wall -fdata-sections -ffunction-sections -Os -g0 -std=gnu11 -MD -MT CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/mdc.c.obj -MF CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/mdc.c.obj.d -o CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/mdc.c.obj -c /src/App/driver/mdc.c
+/src/App/driver/mdc.c:50:22: error: redefinition of 'MDC1200_Sync'
+   50 | static const uint8_t MDC1200_Sync[MDC1200_SYNC_LEN] =
+      |                      ^~~~~~~~~~~~
+In file included from /src/App/driver/mdc.c:30:
+/src/App/./driver/mdc.h:129:22: note: previous definition of 'MDC1200_Sync' with type 'const uint8_t[5]' {aka 'const unsigned char[5]'}
+  129 | static const uint8_t MDC1200_Sync[MDC1200_SYNC_LEN] = {
+      |                      ^~~~~~~~~~~~
+/src/App/driver/mdc.c:305:13: warning: 'MDC1200_PlayRogerEL' defined but not used [-Wunused-function]
+  305 | static void MDC1200_PlayRogerEL(BK4819_FilterBandwidth_t Bandwidth)
+      |             ^~~~~~~~~~~~~~~~~~~
+/src/App/driver/mdc.c:298:13: warning: 'MDC1200_PlayRoger2P' defined but not used [-Wunused-function]
+  298 | static void MDC1200_PlayRoger2P(BK4819_FilterBandwidth_t Bandwidth)
+      |             ^~~~~~~~~~~~~~~~~~~
+[67/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/main.c.obj
+[68/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/bk1080.c.obj
+[69/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/vcp.c.obj
+[70/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/driver/uart.c.obj
+[71/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/ui/main.c.obj
+[72/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/usb/usbd_cdc_if.c.obj
+[73/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/fm.c.obj
+[74/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/uart.c.obj
+[75/91] Building C object CMakeFiles/n7six.ApeXLabs-k1.v7.6.14.dir/App/app/aircopy.c.obj
+ninja: build stopped: subcommand failed.

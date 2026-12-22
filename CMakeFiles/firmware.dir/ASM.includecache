@@ -1,0 +1,12 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/App/compact_div.S
+
+D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/Core/startup_py32f071xx.s
+

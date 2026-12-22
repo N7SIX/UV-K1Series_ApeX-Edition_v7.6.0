@@ -1,0 +1,2 @@
+# Hashes of file build rules.
+af61b2ace8b22e0005fabd43b5ee9591 CMakeFiles/check_printf_formats

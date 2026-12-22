@@ -24,7 +24,7 @@
 
 // CRITICAL FIX: Define I2C timeout to prevent infinite hangs
 // If I2C slave doesn't respond, timeout after this many iterations
-// 255 iterations × 1µs = 255µs, plus we add safety margin
+// 255 iterations Ã— 1Âµs = 255Âµs, plus we add safety margin
 #define I2C_ACK_TIMEOUT_ITERATIONS 255
 
 static inline void SCL_Set()
@@ -148,7 +148,7 @@ int I2C_Write(uint8_t Data)
 
     // CRITICAL FIX #1: Add timeout to ACK check
     // Original: for (i = 0; i < 255; i++)
-    // Problem: If I2C slave doesn't respond, waits 255 iterations = 255µs spin-wait
+    // Problem: If I2C slave doesn't respond, waits 255 iterations = 255Âµs spin-wait
     // If slave broken/disconnected: loops forever with no break condition
     //
     // Solution: Keep iteration limit but add explicit timeout check

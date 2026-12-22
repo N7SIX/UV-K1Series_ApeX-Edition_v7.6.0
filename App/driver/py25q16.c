@@ -341,7 +341,7 @@ void PY25Q16_WriteBuffer(uint32_t Address, const void *pBuffer, uint32_t Size, b
     Address = BankMap(Address);   /* map once; internal reads use *Raw below */
 
 #ifdef DEBUG
-    printf("spi flash write: %06x %ld %d\n", Address, Size, Append);
+    printf("spi flash write: %06u\n", (unsigned)Address);
 #endif
 
     //#ifdef ENABLE_FEAT_F4HWN_DEBUG
@@ -510,7 +510,7 @@ static void WriteEnable()
 static void SectorErase(uint32_t Addr)
 {
 #ifdef DEBUG
-    printf("spi flash sector erase: %06x\n", Addr);
+    printf("spi flash sector erase: %06u\n", (unsigned)Addr);
 #endif
     WriteEnable();
     WaitWIP();
@@ -547,7 +547,7 @@ static void SectorProgram(uint32_t Addr, const uint8_t *Buf, uint32_t Size)
 static void PageProgram(uint32_t Addr, const uint8_t *Buf, uint32_t Size)
 {
 #ifdef DEBUG
-    printf("spi flash page program: %06x %ld\n", Addr, Size);
+    printf("spi flash page program: %06u\n", (unsigned)Addr);
 #endif
 
     WriteEnable();

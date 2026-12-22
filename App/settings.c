@@ -304,6 +304,8 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     PY25Q16_ReadBuffer(0x00A0A8 + 0x18, Data, 8);
     #ifdef N7SIX_APEX
     gEeprom.ROGER                          = (Data[1] <= ROGER_MODE_MDC_EL) ? Data[1] : ROGER_MODE_OFF;
+    gEeprom.MDC1200_PRE                    = (Data[5] <= 7u) ? Data[5] : 0u;
+    gEeprom.MDC1200_ID                     = (uint16_t)Data[6] | ((uint16_t)Data[7] << 8);
     #else
     gEeprom.ROGER                          = (Data[1] <  3) ? Data[1] : ROGER_MODE_OFF;
     #endif
@@ -1082,6 +1084,11 @@ void SETTINGS_SaveSettings(void)
     State[2] = gEeprom.REPEATER_TAIL_TONE_ELIMINATION;
     State[3] = gEeprom.TX_VFO;
     State[4] = gEeprom.BATTERY_TYPE;
+#ifdef N7SIX_APEX
+    State[5] = gEeprom.MDC1200_PRE;
+    State[6] = (uint8_t)(gEeprom.MDC1200_ID & 0xFFu);
+    State[7] = (uint8_t)(gEeprom.MDC1200_ID >> 8);
+#endif
 
     // 0x0ED0
     State = SecBuf + 0x40;

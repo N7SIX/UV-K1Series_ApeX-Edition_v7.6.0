@@ -304,7 +304,16 @@ typedef struct {
     uint8_t               S0_LEVEL;
     uint8_t               S9_LEVEL;
 #endif
+
+    uint16_t MDC1200_ID;   /* MDC-1200 ID for Post-Id bursts and roger variants */
+#ifdef N7SIX_APEX
+    uint8_t  MDC1200_PRE;  /* MDC-1200 preamble cycles for roger variants */
+#endif
+
 } EEPROM_Config_t;
+
+
+
 
 extern EEPROM_Config_t gEeprom;
 
@@ -360,4 +369,4 @@ void SETTINGS_UpdateChannel(uint16_t channel, const VFO_Info_t *pVFO, bool keep)
 #ifdef ENABLE_FEAT_F4HWN
     void SETTINGS_ResetTxLock(void);
 #endif
-#endif
+#endif // SETTINGS_H

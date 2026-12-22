@@ -1045,6 +1045,11 @@ void BK4819_PlaySingleTone(const unsigned int tone_Hz, const unsigned int delay,
     BK4819_EnableTXLink();
     SYSTEM_DelayMs(50);
 
+    /* Disable TX link to stop transmission after single tone */
+    uint16_t reg30 = BK4819_ReadRegister(BK4819_REG_30);
+    reg30 &= ~BK4819_REG_30_ENABLE_TX_DSP;
+    BK4819_WriteRegister(BK4819_REG_30, reg30);
+
     BK4819_WriteRegister(BK4819_REG_71, scale_freq(tone_Hz));
 
     BK4819_ExitTxMute();
@@ -1370,6 +1375,11 @@ void BK4819_TransmitTone(bool bLocalLoopback, uint32_t Frequency)
     BK4819_EnableTXLink();
 
     SYSTEM_DelayMs(50);
+
+    /* Disable TX link to stop transmission after tone */
+    uint16_t reg30 = BK4819_ReadRegister(BK4819_REG_30);
+    reg30 &= ~BK4819_REG_30_ENABLE_TX_DSP;
+    BK4819_WriteRegister(BK4819_REG_30, reg30);
 
     BK4819_ExitTxMute();
 }
@@ -1751,6 +1761,11 @@ static void BK4819_PlayRogerNormal(BK4819_FilterBandwidth_t Bandwidth)
     BK4819_EnableTXLink();
     SYSTEM_DelayMs(50);
 
+    /* Disable TX link to stop transmission after roger tone */
+    uint16_t reg30 = BK4819_ReadRegister(BK4819_REG_30);
+    reg30 &= ~BK4819_REG_30_ENABLE_TX_DSP;
+    BK4819_WriteRegister(BK4819_REG_30, reg30);
+
     BK4819_WriteRegister(BK4819_REG_70,
         BK4819_REG_70_ENABLE_TONE1 |
         (rogerToneGain << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
@@ -1863,6 +1878,11 @@ void BK4819_PlayDTMFEx(bool bLocalLoopback, char Code)
     BK4819_EnableTXLink();
 
     SYSTEM_DelayMs(50);
+
+    /* Disable TX link to stop transmission after DTMF */
+    uint16_t reg30 = BK4819_ReadRegister(BK4819_REG_30);
+    reg30 &= ~BK4819_REG_30_ENABLE_TX_DSP;
+    BK4819_WriteRegister(BK4819_REG_30, reg30);
 
     BK4819_PlayDTMF(Code);
 

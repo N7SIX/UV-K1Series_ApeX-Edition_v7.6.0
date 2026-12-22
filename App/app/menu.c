@@ -317,6 +317,16 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = ARRAY_SIZE(gSubMenu_ROGER) - 1;
             break;
 
+        #ifdef N7SIX_APEX
+        case MENU_MDC_ID:
+            *pMax = 255;
+            break;
+
+        case MENU_MDC_PRE:
+            *pMax = ARRAY_SIZE(gSubMenu_MDC_PRE) - 1;
+            break;
+        #endif
+
         case MENU_PONMSG:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_PONMSG) - 1;
@@ -841,6 +851,16 @@ void MENU_AcceptSetting(void)
             gEeprom.ROGER = gSubMenuSelection;
             break;
 
+        #ifdef N7SIX_APEX
+        case MENU_MDC_ID:
+            gEeprom.MDC1200_ID = (uint16_t)((gEeprom.MDC1200_ID & 0xFF00u) | (uint16_t)gSubMenuSelection);
+            break;
+
+        case MENU_MDC_PRE:
+            gEeprom.MDC1200_PRE = gSubMenuSelection;
+            break;
+        #endif
+
         case MENU_AM:
             gTxVfo->Modulation     = gSubMenuSelection;
             gRequestSaveChannel = 1;
@@ -1241,6 +1261,16 @@ void MENU_ShowCurrentSetting(void)
         case MENU_ROGER:
             gSubMenuSelection = gEeprom.ROGER;
             break;
+
+        #ifdef N7SIX_APEX
+        case MENU_MDC_ID:
+            gSubMenuSelection = (uint8_t)(gEeprom.MDC1200_ID & 0xFFu);
+            break;
+
+        case MENU_MDC_PRE:
+            gSubMenuSelection = gEeprom.MDC1200_PRE;
+            break;
+        #endif
 
         case MENU_AM:
             gSubMenuSelection = gTxVfo->Modulation;

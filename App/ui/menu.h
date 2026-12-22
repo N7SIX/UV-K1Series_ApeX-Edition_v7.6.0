@@ -95,6 +95,10 @@ enum
     MENU_D_LIVE_DEC,
     MENU_PONMSG,
     MENU_ROGER,
+#ifdef N7SIX_APEX
+    MENU_MDC_ID,
+    MENU_MDC_PRE,
+#endif
     MENU_VOL,
     MENU_BAT_TXT,
     MENU_AM,
@@ -257,6 +261,7 @@ extern const char* const gSubMenu_PTT_ID[5];
 
 #ifdef N7SIX_APEX
     extern const char* const        gSubMenu_ROGER[6];
+    extern const char* const        gSubMenu_MDC_PRE[8];
 #else
     extern const char* const        gSubMenu_ROGER[3];
 #endif

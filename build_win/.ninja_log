@@ -1,0 +1,12 @@
+# ninja log v7
+45	1964	8194847560179076	CMakeFiles/check_printf_formats-Release	b0c0601b5037b66e
+45	1964	8194847560179076	D:/N7SIX/Software/Quansheng/UV-K1Series_ApeX-Edition_v7.6.0/build_win/CMakeFiles/check_printf_formats-Release	b0c0601b5037b66e
+2004	2562	8194847579768326	CMakeFiles/firmware.dir/Release/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_pwr.c.obj	815267252d165f6b
+1964	2566	8194847579368806	CMakeFiles/firmware.dir/Release/Core/Src/main.c.obj	3a6d7bb44a2d409a
+1972	2574	8194847579447074	CMakeFiles/firmware.dir/Release/Core/Src/py32f071_it.c.obj	33be56cf53e0a32
+1980	2575	8194847579525246	CMakeFiles/firmware.dir/Release/Core/Src/system_py32f071.c.obj	9a97d7cd517d2646
+2012	2643	8194847579848331	CMakeFiles/firmware.dir/Release/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_dma.c.obj	63d7b6b2c9b16a2a
+2021	2664	8194847579928431	CMakeFiles/firmware.dir/Release/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_gpio.c.obj	1aa6d48d60fa9455
+2041	2690	8194847580143662	CMakeFiles/firmware.dir/Release/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_adc.c.obj	4a5fe794a2c6d328
+2032	2753	8194847580048427	CMakeFiles/firmware.dir/Release/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_utils.c.obj	a9c7a0b7977853ca
+1996	2758	8194847579688333	CMakeFiles/firmware.dir/Release/Drivers/PY32F071_HAL_Driver/Src/py32f071_ll_rcc.c.obj	cb4f11b809f9c706

@@ -847,7 +847,7 @@ void UI_DisplayAudioBar(void)
 #endif
 
 #if defined(ENABLE_FEAT_F4HWN_AUDIO_SCOPE) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-#define SCOPE_SAMPLES        43   // number of columns (43 × 3px = 128px wide)
+#define SCOPE_SAMPLES        43   // number of columns (43 Ã— 3px = 128px wide)
 #define SCOPE_NOISE_GATE     50u  // minimum range below which the display shows baseline
 #define SCOPE_FLOOR_RISE     2u   // floor rise per frame (+100 units/s at 20ms/frame)
 #define SCOPE_FLOOR_DROP_SHR 3u   // floor drop IIR shift: drop by (floor-min) >> N per frame (~160ms to halve)
@@ -861,7 +861,7 @@ void UI_DisplayAudioScopeOverlay(const uint8_t line, const bool active)
     static uint8_t  g_scope_ready      = 0;                    // number of valid samples since TX entry
 
     // REG_64 (VoiceAmplitudeOut) is only meaningful in TX (mic input).
-    // FM RX audio is frequency-encoded — no register gives the instantaneous waveform.
+    // FM RX audio is frequency-encoded â€” no register gives the instantaneous waveform.
 
 // ------------------------------ Sample audio amplitude ------------------------------
 

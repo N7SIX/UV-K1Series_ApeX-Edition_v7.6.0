@@ -161,7 +161,7 @@ extern uint8_t _Min_Stack_Size;
 #define RAM_SIZE_BYTES     (16u * 1024u)
 #define FLASH_SIZE_BYTES   (118u * 1024u)
 
-// Base address of FLASH — must match ORIGIN(FLASH) in your linker script
+// Base address of FLASH â€” must match ORIGIN(FLASH) in your linker script
 #define FLASH_BASE         (0x08002800u)
 
 static inline uint32_t span(const void* a, const void* b)
@@ -173,7 +173,7 @@ static void build_usage(uint32_t* ram_used, uint32_t* flash_used)
 {
     // RAM: span from start of .data to end of .bss covers .data + alignment gap + .bss.
     // Then add heap and stack reservations (absolute linker symbols: address = size).
-    // Proof: (0x20002A60 - 0x20000000) + 0x200 + 0x400 = 10848 + 512 + 1024 = 12384 B ✓
+    // Proof: (0x20002A60 - 0x20000000) + 0x200 + 0x400 = 10848 + 512 + 1024 = 12384 B âœ“
     const uint32_t heap_size  = (uint32_t)(uintptr_t)&_Min_Heap_Size;
     const uint32_t stack_size = (uint32_t)(uintptr_t)&_Min_Stack_Size;
     *ram_used = span(&_sdata, &_ebss) + heap_size + stack_size;
@@ -215,7 +215,7 @@ static void QR_SetPixel(uint8_t x, uint8_t y)
 }
 
 // Render a square QR bitmap stored in framebuffer column-major format
-// (size cols × ceil(size/8) fb-lines, row-major in memory).
+// (size cols Ã— ceil(size/8) fb-lines, row-major in memory).
 static void QR_Draw(const uint8_t *bitmap, uint8_t size, uint8_t origin_x, uint8_t origin_y)
 {
     for (uint8_t qy = 0; qy < size; qy++) {

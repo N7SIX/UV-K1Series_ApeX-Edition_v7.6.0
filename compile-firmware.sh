@@ -191,10 +191,10 @@ build_preset() {
     return "$status"
   fi
 
-  # The ApeX and ApeXLabs presets brand their targets as n7six.*.k1.v7.6.12/v7.6.13 (see CMakePresets.json),
+  # The ApeX and ApeXLabs presets brand their targets as n7six.*.k1.v7.6.12/v7.6.14 (see CMakePresets.json),
   # so its binary does not follow the f4hwn.<preset> naming used elsewhere.
   if [[ "$preset" == "ApeXLabs" ]]; then
-    bin_file="build/${preset}/n7six.ApeXLabs-k1.v7.6.13.bin"
+    bin_file="build/${preset}/n7six.ApeXLabs-k1.v7.6.14.bin"
   elif [[ "$preset" == "ApeX" ]]; then
     bin_file="build/${preset}/n7six.ApeX-k1.v7.6.12.bin"
   else
