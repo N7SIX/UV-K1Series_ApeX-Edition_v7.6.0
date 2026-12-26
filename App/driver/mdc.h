@@ -41,10 +41,11 @@ void MDC_PlayApexRoger(BK4819_FilterBandwidth_t Bandwidth);
 /** @brief Send MDC-1200 Post-Id burst (K1 Series style software FFSK)
  * @details Sends a Post-Id MDC-1200 burst using software FFSK via the
  *          BK4819 Tone-1 generator, matching the Gen8.5 approach.
- *          The burst uses the user's MDC1200_ID from EEPROM.
- * @param preamble_cycles Number of preamble cycles (33 space + 20 mark repetitions)
+ *          The burst uses the user's MDC1200_ID from EEPROM and the
+ *          preamble cycle count from gEeprom.MDC1200_PRE (set via
+ *          MENU > MDC Pre ID).
  */
-void MDC1200_SendPostID(uint8_t preamble_cycles);
+void MDC1200_SendPostID(void);
 
 /* ------------------------------------------------------------
  * MDC-1200 Encode/Decode Support
@@ -126,12 +127,6 @@ extern uint8_t mdc1200_rx_ready_tick_500me;
 #define MDC_TX_BIT_TICKS       39870u
 
 
-
-/* TrueMDC Gen8.5 software FFSK transmitter.
- * The BK4829's Tone-1 generator (REG_70/REG_71) is the modem.
- * Each 1200-baud symbol is timed from SysTick while the tone generator
- * switches between 1200 Hz (mark/1) and 1800 Hz (space/0). */
-void MDC1200_SendPostID(uint8_t preamble_cycles);
 
 #endif /* N7SIX_APEX */
 

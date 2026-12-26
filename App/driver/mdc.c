@@ -50,10 +50,10 @@
 static const uint8_t MDC1200_Sync[MDC1200_SYNC_LEN] =
     { 0x07u, 0x09u, 0x2Au, 0x44u, 0x6Fu };
 
-/* CRC-16/XMODEM, matching TrueMDC's compute_crc(): init 0, poly 0x1021. */
+/* CRC-16/CCITT, matching MDC-1200 spec: init 0xFFFF, poly 0x1021. */
 static uint16_t MDC1200_ComputeCRC(const uint8_t *data, size_t length)
 {
-    uint16_t crc = 0u;
+    uint16_t crc = 0xFFFFu;
 
     while (length-- != 0u) {
         crc ^= (uint16_t)(*data++) << 8;
@@ -145,38 +145,31 @@ static uint8_t *MDC1200_EncodePostID(uint8_t *payload, uint32_t mdc_id)
     /* Prepend the 5-byte sync word */
     memcpy(payload, MDC1200_Sync, MDC1200_SYNC_LEN);
 
-    /* Build the 32-bit MDC ID with framing bits */
-    /* Format: 1111 1abc defg 0000 1111 1abc defg 0000
-     * Where abc=bits 11-9, defg=bits 8-5 of each nibble */
-    uint8_t frame[7];
+    /* Build the MDC ID frame (3 nibbles for 12-bit ID, 0-4095) */
+    /* Format: frame[0]=0xF0|high_nibble, frame[1]=mid_nibble, frame[2]=low_nibble */
+    uint8_t frame[8];
 
-    /* Byte 0: 1111 1abc = 0xF with bits 11-9 from mdc_id */
-    frame[0] = 0xFu;
-    frame[0] |= (uint8_t)(((mdc_id >> 11) & 7) << 0);  /* abc bits */
+    /* Byte 0: high nibble of 12-bit ID (bits 11-8) */
+    frame[0] = (uint8_t)(0xF0u | ((mdc_id >> 8) & 0x0Fu));
 
-    /* Byte 1: defg 0000 = bits 8-5 of mdc_id */
-    frame[1] = (uint8_t)((mdc_id >> 5) & 0xFu);
+    /* Byte 1: middle nibble (bits 7-4) */
+    frame[1] = (uint8_t)((mdc_id >> 4) & 0x0Fu);
 
-    /* Byte 2: 0000 1111 = lower 4 bits of mdc_id */
-    frame[2] = (uint8_t)(mdc_id & 0xFu);
+    /* Byte 2: low nibble (bits 3-0) */
+    frame[2] = (uint8_t)(mdc_id & 0x0Fu);
 
-    /* Byte 3: 1111 1abc (repeated) */
-    frame[3] = 0xFu;
-    frame[3] |= (uint8_t)(((mdc_id >> 11) & 7) << 0);
+    /* Bytes 3-5: reserved (0x00) */
+    frame[3] = 0x00u;
+    frame[4] = 0x00u;
+    frame[5] = 0x00u;
 
-    /* Byte 4: defg 0000 (repeated) */
-    frame[4] = (uint8_t)((mdc_id >> 5) & 0xFu);
-
-    /* Byte 5: 0000 1111 (repeated) */
-    frame[5] = (uint8_t)(mdc_id & 0xFu);
-
-    /* Byte 6: CRC-16 over bytes 0-5 */
+    /* Bytes 6-7: CRC-16/CCITT over bytes 0-5 (high byte first) */
     uint16_t crc = MDC1200_ComputeCRC(frame, 6);
-    frame[6] = (uint8_t)(crc & 0xFFu);
-    /* Note: CRC high byte is appended separately in the calling code */
+    frame[6] = (uint8_t)(crc >> 8);   /* CRC high byte */
+    frame[7] = (uint8_t)(crc & 0xFFu); /* CRC low byte */
 
     /* Copy frame to payload starting at position 5 (after sync) */
-    memcpy(payload + MDC1200_SYNC_LEN, frame, 7);
+    memcpy(payload + MDC1200_SYNC_LEN, frame, 8);
 
     /* Encode data with convolutional FEC and interleaving */
     uint8_t *encoded = MDC1200_EncodeData(payload + MDC1200_SYNC_LEN);
@@ -198,13 +191,17 @@ static uint16_t MDC1200_ScaleFrequency(uint16_t frequency)
 /* TrueMDC Gen8.5 software FFSK transmitter.
  * The BK4829's Tone-1 generator (REG_70/REG_71) is the modem.
  * Each 1200-baud symbol is timed from SysTick while the tone generator
- * switches between 1200 Hz (mark/1) and 1800 Hz (space/0). */
-void MDC1200_SendPostID(uint8_t preamble_cycles)
+ * switches between 1200 Hz (mark/1) and 1800 Hz (space/0).
+ *
+ * The preamble cycle count is taken from gEeprom.MDC1200_PRE (0-7),
+ * which the user sets via MENU > MDC Pre ID. */
+void MDC1200_SendPostID(void)
 {
     uint16_t saved_reg30;
     uint8_t packet[MDC1200_PACKET_CAP];
-    const unsigned int mdc_size =
-        (unsigned int)MDC1200_EncodePostID(packet, gEeprom.MDC1200_ID);
+    const uint8_t *end_ptr = MDC1200_EncodePostID(packet, gEeprom.MDC1200_ID);
+    const unsigned int mdc_size = (unsigned int)(end_ptr - packet);
+    const uint8_t preamble_cycles = (uint8_t)(gEeprom.MDC1200_PRE & 0x07u);
 
     saved_reg30 = BK4819_ReadRegister(BK4819_REG_30);
     BK4819_EnterTxMute();
@@ -255,7 +252,7 @@ void MDC1200_SendPostID(uint8_t preamble_cycles)
             } \
         } while (0)
 
-        /* Gen8.5 preamble: 33 space symbols (1800 Hz), then 20 mark
+        /* Preamble: 33 space symbols (1800 Hz), then 20 mark
          * symbols (1200 Hz), repeated preamble_cycles times. */
         for (unsigned int cycle = 0u; cycle < preamble_cycles; ++cycle) {
             for (unsigned int symbol = 0u; symbol < 33u; ++symbol)
@@ -305,7 +302,7 @@ void MDC1200_SendPostID(uint8_t preamble_cycles)
 static void MDC1200_PlayRogerEP(BK4819_FilterBandwidth_t Bandwidth)
 {
     (void)Bandwidth;
-    MDC1200_SendPostID(8u);  /* extended preamble */
+    MDC1200_SendPostID();  /* preamble cycles from gEeprom.MDC1200_PRE */
 }
 
 /** @brief Play MDC-2P roger tone
@@ -313,7 +310,7 @@ static void MDC1200_PlayRogerEP(BK4819_FilterBandwidth_t Bandwidth)
 static void MDC1200_PlayRoger2P(BK4819_FilterBandwidth_t Bandwidth)
 {
     (void)Bandwidth;
-    MDC1200_SendPostID(2u);  /* 2-cycle preamble */
+    MDC1200_SendPostID();  /* preamble cycles from gEeprom.MDC1200_PRE */
 }
 
 /** @brief Play MDC-EL roger tone
@@ -321,7 +318,7 @@ static void MDC1200_PlayRoger2P(BK4819_FilterBandwidth_t Bandwidth)
 static void MDC1200_PlayRogerEL(BK4819_FilterBandwidth_t Bandwidth)
 {
     (void)Bandwidth;
-    MDC1200_SendPostID(12u); /* extra-long preamble */
+    MDC1200_SendPostID();  /* preamble cycles from gEeprom.MDC1200_PRE */
 }
 
 /** @brief Dispatcher for ApeX-only MDC roger variants

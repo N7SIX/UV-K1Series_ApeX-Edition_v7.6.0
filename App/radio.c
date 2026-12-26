@@ -1382,6 +1382,18 @@ void RADIO_SendEndOfTransmission(void)
 
     // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
     RADIO_SendCssTail();
+
+    // Un-key the transmitter: clear TX_DSP and PA_GAIN, re-enable RX path.
+    // DTMF_SendEndOfTransmission() -> BK4819_ExitDTMF_TX() re-writes 0xC1FE to REG_30,
+    // which re-enables TX_DSP and PA_GAIN after BK4819_PlayRogerMDC() cleared them.
+    // Without this the PA stays keyed after the MDC burst (stuck PTT / continuous carrier).
+    {
+        uint16_t reg30 = BK4819_ReadRegister(BK4819_REG_30);
+        reg30 &= ~(BK4819_REG_30_ENABLE_TX_DSP | BK4819_REG_30_ENABLE_PA_GAIN);
+        reg30 |= (BK4819_REG_30_ENABLE_RX_LINK | BK4819_REG_30_ENABLE_RX_DSP);
+        BK4819_WriteRegister(BK4819_REG_30, reg30);
+    }
+
     RADIO_SetupRegisters(false);
 }
 

@@ -1835,6 +1835,16 @@ void BK4819_PlayRogerMDC(void)
     BK4819_WriteRegister(BK4819_REG_59, 0x0068);
     BK4819_WriteRegister(BK4819_REG_70, 0x0000);
     BK4819_WriteRegister(BK4819_REG_58, 0x0000);
+
+    /* Un-key the transmitter: clear TX_DSP and PA_GAIN, re-enable RX path.
+     * Without this the PA stays enabled after the MDC burst (stuck PTT /
+     * continuous carrier). */
+    {
+        uint16_t reg30 = BK4819_ReadRegister(BK4819_REG_30);
+        reg30 &= ~(BK4819_REG_30_ENABLE_TX_DSP | BK4819_REG_30_ENABLE_PA_GAIN);
+        reg30 |= (BK4819_REG_30_ENABLE_RX_LINK | BK4819_REG_30_ENABLE_RX_DSP);
+        BK4819_WriteRegister(BK4819_REG_30, reg30);
+    }
 }
 
 void BK4819_PlayRoger(BK4819_FilterBandwidth_t Bandwidth)
